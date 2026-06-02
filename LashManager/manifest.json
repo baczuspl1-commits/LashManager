@@ -1,0 +1,20 @@
+{
+  "name": "Lash Manager",
+  "short_name": "LashApp",
+  "start_url": "index.html",
+  "display": "standalone",
+  "background_color": "#FAF9F9",
+  "theme_color": "#867070",
+  "icons": [
+    {
+      "src": "otw.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "otw.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

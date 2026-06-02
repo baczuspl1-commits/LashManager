@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Lash Manager</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+    
+    <meta name="theme-color" content="#F2F2F7">
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+
+    <link rel="manifest" href="manifest.json">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="LashApp">
+    <link rel="apple-touch-icon" href="otw.png">
+</head>
+<body>
+
+    <div id="auth-view" style="position:fixed; top:0; left:0; width:100%; height:100%; z-index:10000; display:flex; flex-direction:column; justify-content:center; align-items:center; padding:20px;">
+        <h1 style="color:var(--text-main); margin-bottom:30px; font-weight:800; font-size: 2.2rem;">Lash Manager</h1>
+        
+        <div class="card" style="width:100%; max-width:400px; border:none;">
+            <div style="display:flex; justify-content:space-around; margin-bottom:24px; border-bottom:2px solid var(--bg-app);">
+                <button onclick="toggleAuth('login')" id="tab-login" style="background:none; border:none; padding:12px; font-weight:800; color:var(--text-main); border-bottom:2px solid var(--text-main); cursor:pointer; margin-bottom:-2px; font-size:1rem; font-family:inherit;">Zaloguj</button>
+                <button onclick="toggleAuth('register')" id="tab-register" style="background:none; border:none; padding:12px; font-weight:700; color:var(--text-muted); cursor:pointer; margin-bottom:-2px; font-size:1rem; font-family:inherit;">Rejestracja</button>
+            </div>
+
+            <div class="input-group">
+                <input type="text" id="auth-login" placeholder="Twój login">
+            </div>
+            <div class="input-group">
+                <input type="password" id="auth-pass" placeholder="Hasło">
+            </div>
+
+            <button class="btn-main" id="btn-auth-action" onclick="performLogin()" style="margin-top:10px;">Zaloguj się</button>
+            
+            <div style="margin-top: 24px; text-align: center; position: relative;">
+                <div style="position: absolute; top: 50%; left: 0; width: 100%; height: 1px; background: var(--border-light); z-index: 1;"></div>
+                <span style="position: relative; z-index: 2; background: var(--surface); padding: 0 10px; font-size: 0.75rem; color: var(--text-muted); font-weight:700;">LUB</span>
+            </div>
+            
+            <div style="margin-top: 24px;">
+                <div id="google-btn-container" style="display: flex; justify-content: center;"></div>
+            </div>
+
+            <p id="auth-msg" style="text-align:center; color:var(--danger); margin-top:15px; font-size:0.9rem; font-weight:600;"></p>
+        </div>
+    </div>
+
+    <div id="splash-screen">
+        <div class="splash-content">
+            <img src="otw.png" id="splash-open" alt="Loading...">
+            <img src="zam.png" id="splash-closed" alt="Loading...">
+        </div>
+    </div>
+
+    <header id="main-header" style="display:none;">
+        <div>
+            <div class="header-date" id="header-date">...</div>
+            <h1 id="page-title">Pulpit</h1>
+        </div>
+        <div class="user-icon-container" onclick="performLogout()" title="Wyloguj się">
+            <i class="fas fa-user" style="font-size:1.1rem;"></i>
+        </div>
+    </header>
+
+    <nav class="bottom-nav" id="main-nav" style="display:none;">
+        <a href="#" class="nav-item active" onclick="showView('dashboard', this)">
+            <i class="fas fa-home"></i> <span>Pulpit</span>
+        </a>
+        <a href="#" class="nav-item" onclick="showView('calendar', this)">
+            <i class="fas fa-calendar-day"></i> <span>Terminarz</span>
+        </a>
+        <a href="#" class="nav-item" onclick="showView('clients', this)">
+            <i class="fas fa-user-friends"></i> <span>Klientki</span>
+        </a>
+        <a href="#" class="nav-item" onclick="showView('finances', this)">
+            <i class="fas fa-wallet"></i> <span>Finanse</span>
+        </a>
+        <a href="#" class="nav-item" onclick="showView('more', this)">
+            <i class="fas fa-bars"></i> <span>Menu</span>
+        </a>
+    </nav>
+
+    <div id="app-container" style="display:none;">
+
+        <div id="dashboard" class="view-section active">
+            <div class="stat-row">
+                <div class="stat-box highlight">
+                    <span class="stat-label">Przychód msc</span>
+                    <span class="stat-val" id="income-val">0 zł</span>
+                </div>
+                <div class="stat-box">
+                    <span class="stat-label">Zabiegi</span>
+                    <span class="stat-val" id="count-val">0</span>
+                </div>
+            </div>
+
+            <div class="section-header">
+                <h3>Nadchodzące</h3>
+                <small onclick="showView('calendar', document.querySelectorAll('.nav-item')[1])" style="color:var(--text-main); font-weight:700; cursor:pointer;">Więcej <i class="fas fa-chevron-right"></i></small>
+            </div>
+            <div id="dashboard-visits"></div>
+        </div>
+
+        <div id="calendar" class="view-section">
+            <div class="calendar-wrapper">
+                <div class="cal-controls">
+                    <button class="cal-btn" onclick="changeMonth(-1)"><i class="fas fa-chevron-left"></i></button>
+                    <h3 id="cal-month-name" style="margin:0; text-transform: capitalize; font-weight:800; font-size:1.2rem;">...</h3>
+                    <button class="cal-btn" onclick="changeMonth(1)"><i class="fas fa-chevron-right"></i></button>
+                </div>
+                <div class="weekdays"><div>Pn</div><div>Wt</div><div>Śr</div><div>Cz</div><div>Pt</div><div>Sb</div><div>Nd</div></div>
+                <div class="cal-grid" id="calendar-grid"></div>
+            </div>
+            
+            <div id="day-details" style="display:none; margin-top: 24px;">
+                <div class="section-header">
+                    <h4 id="selected-date-title" style="margin:0; font-size:1.2rem;">...</h4>
+                    <div style="display:flex; gap:10px; align-items:center;">
+                        <button onclick="openBlockerModal(currentDateState)" style="background:none;border:none;color:var(--text-muted);font-size:0.9rem;font-weight:700; font-family:inherit;"><i class="fas fa-ban"></i> Blokuj</button>
+                        <button class="btn-main" onclick="openAppointmentModal(null, currentDateState)" style="width:auto; padding: 10px 16px; font-size: 0.95rem; margin:0; border-radius:14px;"><i class="fas fa-plus"></i> Wizyta</button>
+                    </div>
+                </div>
+                
+                <div id="all-day-container"></div>
+                <div id="timeline-view">
+                    <div class="timeline-container" id="timeline-container"></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="clients" class="view-section">
+            <div class="input-group">
+                <input type="text" id="client-search" placeholder="Szukaj klientki..." onkeyup="renderClients()">
+            </div>
+            <div id="clients-list"></div>
+            <div class="fab" onclick="openClientModal()"><i class="fas fa-plus"></i></div>
+        </div>
+
+        <div id="finances" class="view-section">
+            <div class="stat-row">
+                <div class="stat-box" style="border: 1px solid var(--danger); background: #FFF5F5; box-shadow:none;">
+                    <span class="stat-label" style="color:var(--danger)">Wydatki (Msc)</span>
+                    <span class="stat-val" id="expense-val-main" style="color:var(--danger)">0</span>
+                </div>
+                <div class="stat-box" style="border: 1px solid var(--text-main); box-shadow:none;">
+                    <span class="stat-label">Zysk Netto</span>
+                    <span class="stat-val" id="profit-val-main" style="color:var(--text-main)">0</span>
+                </div>
+            </div>
+            <h3 style="margin-top:20px;">Ostatnie operacje</h3>
+            <div id="expenses-list"></div>
+            <div class="fab" onclick="openExpenseModal()"><i class="fas fa-plus"></i></div>
+        </div>
+
+        <div id="more" class="view-section">
+            <h3>Menu Główne</h3>
+            
+            <div class="list-item" onclick="showSubView('free-slots-view')" style="padding:20px; border-radius:20px; background:var(--text-main); color:var(--surface);">
+                <div style="display:flex; align-items:center; gap:16px;">
+                    <i class="fas fa-search" style="font-size:1.5rem; color:var(--surface)"></i>
+                    <div>
+                        <strong style="margin:0; font-size:1.1rem; color:var(--surface);">Wolne Terminy</strong>
+                        <small style="color:rgba(255,255,255,0.7);">Kreator wiadomości na IG</small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="list-item" onclick="showSubView('inventory-view')" style="padding:20px; border-radius:20px; border:1px solid var(--border-light); box-shadow:none;">
+                <div style="display:flex; align-items:center; gap:16px;">
+                    <i class="fas fa-box" style="font-size:1.5rem; color:var(--text-main)"></i>
+                    <div>
+                        <strong style="margin:0; font-size:1.1rem;">Magazyn</strong>
+                        <small>Kontroluj zużycie produktów</small>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="list-item" onclick="showSubView('summary-view')" style="padding:20px; border-radius:20px; border:1px solid var(--border-light); box-shadow:none;">
+                <div style="display:flex; align-items:center; gap:16px;">
+                    <i class="fas fa-chart-bar" style="font-size:1.5rem; color:var(--text-main)"></i>
+                    <div>
+                        <strong style="margin:0; font-size:1.1rem;">Statystyki</strong>
+                        <small>Szczegółowe podsumowanie</small>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="list-item" onclick="showSubView('settings-view')" style="padding:20px; border-radius:20px; border:1px solid var(--border-light); box-shadow:none;">
+                <div style="display:flex; align-items:center; gap:16px;">
+                    <i class="fas fa-sliders-h" style="font-size:1.5rem; color:var(--text-main)"></i>
+                    <div>
+                        <strong style="margin:0; font-size:1.1rem;">Cennik Usług</strong>
+                        <small>Zarządzaj swoją ofertą</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="free-slots-view" class="view-section">
+            <div class="section-header">
+                <button onclick="showView('more')" style="border:none;background:none; font-weight:700; font-size:1.1rem; font-family:inherit;"><i class="fas fa-arrow-left" style="margin-right:8px;"></i> Wróć</button>
+            </div>
+            <h3 style="margin-bottom: 20px;">Wolne Terminy</h3>
+            
+            <div class="card" style="box-shadow:none; border:1px solid var(--border-light);">
+                <div class="input-group">
+                    <label style="font-size:0.85rem; font-weight:700; margin-left:8px; margin-bottom:8px; display:block; color:var(--text-muted)">Wymagany czas</label>
+                    <select id="fs-duration">
+                        <option value="30">30 min (Szybkie / Zdjęcie)</option>
+                        <option value="60">1h (Uzupełnienie ekspres)</option>
+                        <option value="90" selected>1.5h (Standard)</option>
+                        <option value="120">2h (Nowe założenie)</option>
+                        <option value="150">2.5h (Duże objętości)</option>
+                        <option value="180">3h (Max czas)</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label style="font-size:0.85rem; font-weight:700; margin-left:8px; margin-bottom:8px; display:block; color:var(--text-muted)">Przedział czasu</label>
+                    <select id="fs-period">
+                        <option value="today">Dzisiaj</option>
+                        <option value="tomorrow">Jutro</option>
+                        <option value="3days">Najbliższe 3 dni</option>
+                        <option value="week" selected>Ten tydzień</option>
+                        <option value="next_week">Przyszły tydzień</option>
+                    </select>
+                </div>
+                <button class="btn-main" onclick="findFreeSlots()"><i class="fas fa-search"></i> Szukaj luk w grafiku</button>
+            </div>
+
+            <div id="slots-results-container" style="display:none;">
+                <h4 style="margin-bottom:12px;">Dostępne godziny:</h4>
+                <div id="slots-list"></div>
+                
+                <h4 style="margin-bottom:12px; margin-top:24px;">Gotowa wiadomość:</h4>
+                <div id="copy-preview" class="copy-preview-box">...</div>
+                <button class="btn-main" onclick="copySlotsToClipboard()"><i class="far fa-copy"></i> Kopiuj do schowka</button>
+            </div>
+        </div>
+
+        <div id="inventory-view" class="view-section">
+            <div class="section-header"><button onclick="showView('more')" style="border:none;background:none; font-weight:700; font-size:1.1rem; font-family:inherit;"><i class="fas fa-arrow-left" style="margin-right:8px;"></i> Magazyn</button></div>
+            <h4 style="color:var(--text-muted); margin-top:10px;">Produkty w użyciu</h4>
+            <div id="inv-opened-list"></div>
+            <h4 style="margin-top:30px; color:var(--text-muted);">Zapas (nowe)</h4>
+            <div id="inv-new-list"></div>
+            <div class="fab" onclick="openInventoryModal()"><i class="fas fa-plus"></i></div>
+        </div>
+
+        <div id="summary-view" class="view-section">
+            <div class="section-header"><button onclick="showView('more')" style="border:none;background:none; font-weight:700; font-size:1.1rem; font-family:inherit;"><i class="fas fa-arrow-left" style="margin-right:8px;"></i> Raport Finansowy</button></div>
+            <div style="display:flex; gap:12px; margin-bottom:20px;">
+                <select id="sum-month" onchange="renderSummary()"></select>
+                <select id="sum-year" onchange="renderSummary()"></select>
+            </div>
+            <div class="card" style="background:var(--text-main); color:var(--surface);">
+                <div style="display:flex; justify-content:space-between; margin-bottom:10px; font-weight:600; color:rgba(255,255,255,0.7);"><span>Przychód brutto:</span> <strong id="sum-income" style="color:var(--surface)">0 zł</strong></div>
+                <div style="display:flex; justify-content:space-between; margin-bottom:16px; font-weight:600; color:rgba(255,255,255,0.7);"><span>Koszty:</span> <strong id="sum-expenses" style="color:#FF6B6B">0 zł</strong></div>
+                <div style="display:flex; justify-content:space-between; padding-top:16px; border-top:1px solid rgba(255,255,255,0.1); font-weight:800; font-size:1.4rem;"><span>Zysk Netto:</span> <strong id="sum-profit" style="color:var(--primary)">0 zł</strong></div>
+            </div>
+            <h4 style="margin-top:20px;">Podział usług</h4>
+            <div class="stat-row" style="grid-template-columns:1fr 1fr 1fr; gap:8px;">
+                <div class="stat-box" style="padding:16px 8px; align-items:center; text-align:center;"><span class="stat-val" id="sum-new" style="font-size:1.4rem;">0</span><span class="stat-label">Nowe</span></div>
+                <div class="stat-box" style="padding:16px 8px; align-items:center; text-align:center;"><span class="stat-val" id="sum-refills" style="font-size:1.4rem;">0</span><span class="stat-label">Uzup.</span></div>
+                <div class="stat-box" style="padding:16px 8px; align-items:center; text-align:center;"><span class="stat-val" id="sum-other" style="font-size:1.4rem;">0</span><span class="stat-label">Inne</span></div>
+            </div>
+        </div>
+
+        <div id="settings-view" class="view-section">
+            <div class="section-header"><button onclick="showView('more')" style="border:none;background:none; font-weight:700; font-size:1.1rem; font-family:inherit;"><i class="fas fa-arrow-left" style="margin-right:8px;"></i> Cennik</button></div>
+            <div id="settings-services-list"></div>
+            <div class="fab" onclick="openServiceModal()"><i class="fas fa-plus"></i></div>
+        </div>
+
+        <div id="appointModal" class="modal">
+            <div class="modal-content">
+                <div class="drag-handle"></div>
+                <h3 style="text-align:center; margin-bottom:20px;">Szczegóły Wizyty</h3>
+                <div class="modal-scrollable-area">
+                    <input type="hidden" id="a-id">
+                    <div class="input-group"><input type="date" id="a-date"></div>
+                    <div class="input-group"><input type="time" id="a-time"></div>
+                    <div class="input-group" style="position:relative;">
+                        <input type="text" id="a-client-search" placeholder="Wybierz klientkę..." autocomplete="off">
+                        <input type="hidden" id="a-client-id">
+                        <div id="a-client-results" class="search-results" style="display:none;"></div>
+                    </div>
+                    <h4 style="margin-top:16px; font-size:1rem;">Usługi</h4>
+                    <div id="services-list-container" style="background:var(--bg-app); padding:10px; border-radius:16px; margin-bottom:16px;"></div>
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+                        <strong style="font-size:1.2rem;">Suma:</strong><span style="font-size:1.5rem; font-weight:800; color:var(--text-main)"><span id="a-total">0</span> zł</span>
+                    </div>
+                    <textarea id="a-notes" placeholder="Dodatkowe notatki..." rows="3" style="margin-bottom:10px;"></textarea>
+                </div>
+                
+                <div>
+                    <button class="btn-main btn-info" onclick="generateReminder()"><i class="far fa-paper-plane"></i> Przypomnienie na IG</button>
+                    <button class="btn-main" onclick="saveAppointment()">Zapisz wizytę</button>
+                    <button class="btn-main btn-danger" id="btn-del-appoint" onclick="deleteAppointment()" style="display:none;">Usuń wizytę</button>
+                    <button class="btn-main btn-secondary" onclick="closeModal('appointModal')">Anuluj</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="clientModal" class="modal">
+            <div class="modal-content">
+                <div class="drag-handle"></div>
+                <h3 style="text-align:center; margin-bottom:20px;">Profil Klientki</h3>
+                <div class="modal-scrollable-area">
+                    <input type="hidden" id="c-id">
+                    <div class="input-group"><input type="text" id="c-name" placeholder="Imię"></div>
+                    <div class="input-group"><input type="text" id="c-surname" placeholder="Nazwisko"></div>
+                    <div class="input-group"><input type="text" id="c-ig" placeholder="Instagram (np. @nazwa)"></div>
+                    <label class="checkbox-row"><input type="checkbox" id="c-model"> <span>Oznacz jako Modelkę</span></label>
+                    <label class="checkbox-row"><input type="checkbox" id="c-survey"> <span>Karta przeciwwskazań</span></label>
+                    <textarea id="c-notes" placeholder="Ważne informacje o klientce..." rows="3"></textarea>
+                    
+                    <div id="client-history-section" style="display:none; margin-top:20px; background:var(--bg-app); padding:16px; border-radius:16px;">
+                        <h4 style="font-size:0.85rem; color:var(--text-muted); margin-bottom:10px; text-transform:uppercase;">Historia wizyt</h4>
+                        <div id="c-history-list" style="max-height:100px; overflow-y:auto; font-size:0.9rem; font-weight:600;"></div>
+                    </div>
+                </div>
+                
+                <div>
+                    <button class="btn-main" onclick="saveClient()">Zapisz profil</button>
+                    <button class="btn-main btn-danger" id="btn-del-client" onclick="deleteClient()" style="display:none;">Usuń klientkę</button>
+                    <button class="btn-main btn-secondary" onclick="closeModal('clientModal')">Anuluj</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="expenseModal" class="modal">
+            <div class="modal-content">
+                <div class="drag-handle"></div>
+                <h3 style="text-align:center; margin-bottom:20px;">Nowy Wydatek</h3>
+                <div class="modal-scrollable-area">
+                    <div class="input-group"><input type="text" id="e-title" placeholder="Tytuł wydatku"></div>
+                    <div class="input-group"><input type="number" id="e-amount" placeholder="Kwota (zł)"></div>
+                    <div class="input-group"><input type="date" id="e-date"></div>
+                </div>
+                <div>
+                    <button class="btn-main" onclick="saveExpense()">Dodaj do kosztów</button>
+                    <button class="btn-main btn-secondary" onclick="closeModal('expenseModal')">Anuluj</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="invModal" class="modal">
+            <div class="modal-content">
+                <div class="drag-handle"></div>
+                <h3 style="text-align:center; margin-bottom:20px;">Produkt Magazynowy</h3>
+                <div class="modal-scrollable-area">
+                    <input type="hidden" id="i-id">
+                    <div class="input-group"><input type="text" id="i-name" placeholder="Nazwa produktu"></div>
+                    <div class="input-group"><input type="number" id="i-qty" value="1" placeholder="Sztuki w zapasie"></div>
+                </div>
+                <div>
+                    <button class="btn-main" onclick="saveInventory()">Zapisz</button>
+                    <button class="btn-main btn-info" onclick="triggerOpenInventory()"><i class="fas fa-box-open" style="margin-right:6px;"></i> Otwórz nową sztukę</button>
+                    <button class="btn-main btn-danger" onclick="deleteInventory()">Usuń z listy</button>
+                    <button class="btn-main btn-secondary" onclick="closeModal('invModal')">Anuluj</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="blockerModal" class="modal">
+            <div class="modal-content">
+                <div class="drag-handle"></div>
+                <h3 style="text-align:center; margin-bottom:20px;">Blokada Grafiku</h3>
+                <div class="modal-scrollable-area">
+                    <input type="hidden" id="b-date">
+                    <input type="hidden" id="b-id">
+                    
+                    <label class="checkbox-row">
+                        <input type="checkbox" id="b-allday" onchange="toggleBlockerTimeInputs()"> 
+                        <span>Cały dzień (np. urlop)</span>
+                    </label>
+                    
+                    <div id="blocker-times" style="display:flex; gap:12px; margin-top:10px;">
+                        <div class="input-group" style="flex:1">
+                            <label style="font-size:0.85rem; margin-bottom:4px; display:block; color:var(--text-muted); font-weight:700;">Od godziny:</label>
+                            <input type="time" id="b-start" value="12:00">
+                        </div>
+                        <div class="input-group" style="flex:1">
+                            <label style="font-size:0.85rem; margin-bottom:4px; display:block; color:var(--text-muted); font-weight:700;">Do godziny:</label>
+                            <input type="time" id="b-end" value="13:00">
+                        </div>
+                    </div>
+
+                    <div class="input-group"><input type="text" id="b-desc" placeholder="Powód (np. Lekarz, Przerwa)"></div>
+                </div>
+                <div>
+                    <button class="btn-main" onclick="saveBlocker()">Zablokuj termin</button>
+                    <button class="btn-main btn-danger" id="btn-del-blocker" onclick="deleteBlocker()" style="display:none">Usuń blokadę</button>
+                    <button class="btn-main btn-secondary" onclick="closeModal('blockerModal')">Anuluj</button>
+                </div>
+            </div>
+        </div>
+        
+        <div id="serviceModal" class="modal">
+            <div class="modal-content">
+                <div class="drag-handle"></div>
+                <h3 style="text-align:center; margin-bottom:20px;">Pozycja Cennika</h3>
+                <div class="modal-scrollable-area">
+                    <input type="hidden" id="s-id">
+                    <div class="input-group"><input type="text" id="s-name" placeholder="Nazwa zabiegu"></div>
+                    <div class="input-group"><input type="number" id="s-price" placeholder="Cena (zł)"></div>
+                    <div class="input-group">
+                        <label style="font-size:0.85rem; margin-left:8px; margin-bottom:6px; display:block; color:var(--text-muted); font-weight:700;">Czas rezerwacji (w minutach):</label>
+                        <input type="number" id="s-duration" placeholder="np. 90, 120">
+                    </div>
+                    <div class="input-group"><select id="s-category"><option value="nowe">Nowe Założenie</option><option value="uzupelnienie">Uzupełnienie</option><option value="inne">Inne</option></select></div>
+                </div>
+                <div>
+                    <button class="btn-main" onclick="saveService()">Zapisz do cennika</button>
+                    <button class="btn-main btn-danger" id="btn-del-service" onclick="deleteService()">Usuń usługę</button>
+                    <button class="btn-main btn-secondary" onclick="closeModal('serviceModal')">Anuluj</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="confirmModal" class="modal">
+            <div class="modal-content" style="padding-top:40px; border-radius:32px;">
+                <h3 id="confirm-msg" style="margin-bottom:24px; font-size:1.3rem; text-align:center;">Czy na pewno chcesz usunąć?</h3>
+                <div>
+                    <button class="btn-main btn-danger" onclick="confirmActionYes()">Tak, usuń bezpowrotnie</button>
+                    <button class="btn-main btn-secondary" onclick="closeConfirmModal()">Nie, wróć</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="toast-notification"><i class="fas fa-check" style="margin-right:10px;"></i> Akcja wykonana!</div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,51 @@
+@LashManagerApi_HostAddress = http://localhost:5253
+@token = 
+
+### 1. Rejestracja użytkownika
+POST {{LashManagerApi_HostAddress}}/api/auth/register
+Content-Type: application/json
+
+{
+  "username": "test_user",
+  "password": "Test@123456"
+}
+
+### 2. Logowanie
+POST {{LashManagerApi_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "username": "test_user",
+  "password": "Test@123456"
+}
+
+### 3. Pobierz klientów (chronione - wymagany token)
+GET {{LashManagerApi_HostAddress}}/api/clients
+Authorization: Bearer {{token}}
+
+### 4. Dodaj klienta (chronione)
+POST {{LashManagerApi_HostAddress}}/api/clients
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Anna",
+  "surname": "Kowalska",
+  "ig": "@annakowalska",
+  "isModel": true,
+  "hasSurvey": false,
+  "notes": "VIP klientka"
+}
+
+### 5. Pobierz usługi (chronione)
+GET {{LashManagerApi_HostAddress}}/api/services
+Authorization: Bearer {{token}}
+
+### 6. Pobierz pogodę (chronione)
+GET {{LashManagerApi_HostAddress}}/api/externalapi/weather
+Authorization: Bearer {{token}}
+
+### 7. Pobierz kursy walut (chronione)
+GET {{LashManagerApi_HostAddress}}/api/externalapi/currency
+Authorization: Bearer {{token}}
+
